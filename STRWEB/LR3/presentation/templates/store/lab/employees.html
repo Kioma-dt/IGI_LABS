@@ -1,0 +1,33 @@
+{% extends 'store/base.html' %}{% load static %}
+{% block title %}Сотрудники · ЗооМаркет{% endblock %}
+{% block content %}
+<section id="employees"><h1>Сотрудники ЗооМаркета</h1>
+<button id="employee-add" type="button">Добавить</button>
+<form id="employee-form" hidden novalidate>
+<fieldset><legend>Новый сотрудник</legend>
+<label>ФИО<input name="fullName" required maxlength="255"></label>
+<label>URL фотографии<input name="photo" type="url" required placeholder="https://site.ru/photo.html"></label>
+<label>Описание работ<textarea name="job" required></textarea></label>
+<label>Телефон<input name="phone" type="tel" required></label>
+<label>Электронная почта<input name="email" type="email" required maxlength="254"></label>
+<p id="employee-errors" role="alert"></p><button id="employee-save" disabled>Добавить в таблицу</button>
+</fieldset></form>
+<form id="employee-search"><label>Поиск по таблице <input id="employee-query" type="search"></label><button>Найти</button></form>
+<div id="employee-loader" class="site-preloader" role="status" hidden><div class="site-preloader__spinner"></div>Обработка…</div>
+<div class="table-scroll"><table id="employee-table"><thead><tr>
+<th>Выбор</th><th><button data-column="0">ФИО</button></th><th><button data-column="1">Фотография</button></th>
+<th><button data-column="2">Описание работ</button></th><th><button data-column="3">Телефон</button></th><th><button data-column="4">Почта</button></th>
+</tr></thead><tbody>
+{% for employee in employees %}<tr tabindex="0" data-surname="{{ employee.lab_surname }}">
+<td><input type="checkbox" aria-label="Выбрать {{ employee.employee_name }}"></td>
+<td>{{ employee.employee_name }}</td>
+<td>{% if employee.photo %}<img src="{{ employee.photo.url }}" alt="{{ employee.employee_name }}" width="70" height="70">{% else %}<img src="{% static 'images/placeholder.jpeg' %}" alt="{{ employee.employee_name }}" width="70" height="70">{% endif %}</td>
+<td>{{ employee.job_description }}</td><td>{{ employee.phone_number }}</td><td>{{ employee.email_address }}</td>
+</tr>{% endfor %}
+</tbody></table></div>
+<nav id="employee-pages" aria-label="Страницы сотрудников"></nav>
+<p id="employee-count" role="status"></p>
+<button id="employee-bonus" type="button">Премировать</button><p id="employee-bonus-result" role="status"></p>
+<section id="employee-info" aria-live="polite"><h2>Информация о сотруднике</h2><p>Нажмите на строку таблицы.</p></section>
+</section>{% endblock %}
+{% block scripts %}<script src="{% static 'js/employees.js' %}" defer></script>{% endblock %}

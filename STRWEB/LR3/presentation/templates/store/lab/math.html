@@ -1,0 +1,15 @@
+{% extends 'store/base.html' %}{% load static %}
+{% block title %}Графики · ЗооМаркет{% endblock %}
+{% block content %}<section><h1>Сравнение функции и ряда · Вариант 1</h1>
+<p>F(x) = ln((x + 1) / (x − 1)); ряд: 2 Σ 1 / ((2n + 1) x<sup>2n + 1</sup>), n = 0, 1, …</p>
+<form id="math-form">
+  <label for="series-terms">Количество членов ряда</label>
+  <input id="series-terms" type="number" min="1" max="1000" step="1" value="40" required>
+  <button type="submit">Вычислить</button>
+</form>
+<p id="chart-status" role="status"></p>
+<div class="chart-wrapper"><canvas id="function-chart" aria-label="Сравнение ряда и логарифма" role="img"></canvas></div>
+<button id="chart-save" type="button" disabled>Сохранить график PNG</button>
+<div class="table-scroll"><table><thead><tr><th>x</th><th>F(x), ряд</th><th>n, число членов</th><th>Math F(x)</th></tr></thead><tbody id="math-results"></tbody></table></div>
+</section>{% endblock %}
+{% block scripts %}<script src="{% static 'vendor/chart.umd.js' %}" defer></script><script src="{% static 'js/math.js' %}" defer></script>{% endblock %}

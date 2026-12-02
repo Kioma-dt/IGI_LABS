@@ -1,0 +1,12 @@
+{% extends 'store/base.html' %}{% load static %}
+{% block title %}Ученики · ЗооМаркет{% endblock %}
+{% block content %}<section><h1>Ученики школы юных владельцев питомцев</h1>
+<label>Реализация <select id="student-mode"><option value="prototype">Функции и prototype</option><option value="class">Классы ES6</option></select></label>
+<p>У каждого способа свой массив учеников. Переключение сохраняет оба массива до обновления страницы.</p>
+<form id="student-form"><label>Имя<input name="firstName" required maxlength="80"></label>
+<label>Фамилия<input name="lastName" required maxlength="80"></label>
+<label>Класс<input name="schoolClass" placeholder="5А" pattern="(?:[1-9]|1[01])\s*[А-Яа-яЁёA-Za-z]" required maxlength="5"></label>
+<button>Добавить ученика</button></form>
+<ul id="student-list"></ul><button id="find-namesakes" type="button">Найти однофамильцев</button>
+<p id="student-result" role="status"></p></section>{% endblock %}
+{% block scripts %}<script src="{% static 'js/students.js' %}" defer></script>{% endblock %}

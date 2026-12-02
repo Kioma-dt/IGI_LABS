@@ -1,0 +1,53 @@
+<nav id="main-nav" class="site-nav" aria-label="Горизонтальное меню сайта" title="Основная навигация">
+  <div class="nav-groups">
+    <span class="nav-label" title="Разделы витрины">Навигация:</span>
+    <a href="{% url 'store:home' %}" tabindex="1">Главная</a> |
+    <a href="{% url 'store:catalog' %}" tabindex="2">Каталог</a> |
+    <a href="{% url 'store:news-list' %}" tabindex="3">Новости</a> |
+    <a href="{% url 'store:faq' %}" tabindex="4">Словарь</a> |
+    <a href="{% url 'store:contacts' %}" tabindex="5">Контакты</a> |
+    <a href="{% url 'store:reviews' %}" tabindex="6">Отзывы</a>
+  </div>
+
+  <div class="nav-groups">
+    <span class="nav-label">Магазин:</span>
+    <a href="{% url 'store:promos' %}">Промокоды</a> |
+    <a href="{% url 'store:pickup-points' %}">Точки самовывоза</a> |
+    <a href="{% url 'store:cart' %}" data-cart-count="{{ cart_items|default:0 }}">
+      Корзина{% if cart_items %} ({{ cart_items }}){% endif %}
+    </a>
+  </div>
+
+  <div class="nav-groups">
+    <span class="nav-label">О компании:</span>
+    <a href="{% url 'store:employees' %}">Сотрудники</a> |
+    <a href="{% url 'store:students' %}">Ученики</a> |
+    <a href="{% url 'store:math' %}">Графики</a> |
+    <button id="theme-toggle" type="button" aria-pressed="false">Тёмная тема</button>
+    <a href="{% url 'store:about' %}">О компании</a> |
+    <a href="{% url 'store:vacancy-list' %}">Вакансии</a> |
+    <a href="{% url 'store:privacy' %}">Конфиденциальность</a>
+  </div>
+
+  <div class="nav-groups">
+    <span class="nav-label">Аккаунт:</span>
+    {% if user.is_authenticated %}
+      <a href="{% url 'store:account' %}">Личный кабинет</a> |
+      {% if is_admin_role %}
+        <a href="{% url 'admin_panel:home' %}">Админка</a> |
+      {% endif %}
+      {% if is_employee_role %}
+        <a href="{% url 'store:supplier-list' %}">Поставщики</a> |
+        <a href="{% url 'store:order-list' %}">Заказы</a> |
+      {% endif %}
+      <form action="{% url 'store:logout' %}" method="post">
+        {% csrf_token %}
+        <button type="submit">Выйти</button>
+      </form>
+    {% else %}
+      <a href="{% url 'store:login' %}">Вход</a> |
+      <a href="{% url 'store:signup' %}">Регистрация</a> |
+      <a href="{% url 'store:employee-signup' %}">Регистрация сотрудника</a>
+    {% endif %}
+  </div>
+</nav>

@@ -1,0 +1,188 @@
+[hidden] {
+  display: none !important;
+}
+
+:root {
+  --surface: #fff;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #203436;
+  --color-foam: #182b2d;
+  --color-sand: #263b3d;
+  --color-ink: #e6f3f2;
+  --color-muted: #b4cecc;
+  --color-line: #547876;
+  --color-sea: #277b7f;
+  --color-sea-deep: #85d7d2;
+}
+
+[data-theme="dark"] body {
+  background: #122426;
+}
+[data-theme="dark"] #site-header,
+[data-theme="dark"] #site-main,
+[data-theme="dark"] #site-footer,
+[data-theme="dark"] article,
+[data-theme="dark"] fieldset,
+[data-theme="dark"] details {
+  background-color: var(--surface);
+  color: var(--color-ink);
+}
+[data-theme="dark"] a {
+  color: #8cddd6;
+}
+[data-theme="dark"] input:enabled,
+[data-theme="dark"] textarea:enabled,
+[data-theme="dark"] select:enabled {
+  background: #14282a;
+  color: var(--color-ink);
+}
+[data-theme="dark"] th,
+[data-theme="dark"] td {
+  background-color: var(--surface);
+  color: var(--color-ink);
+}
+[data-theme="dark"] .messages li {
+  background: #234c3b;
+}
+
+#home-slider,
+#moving-products {
+  margin: 1.5rem 0;
+  padding: 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+}
+#home-slider .slide {
+  display: block;
+  text-align: center;
+}
+#home-slider .slide img {
+  width: 100%;
+  height: clamp(180px, 28vw, 330px);
+  object-fit: contain;
+  border-radius: var(--radius);
+}
+
+.slider-controls,
+#slide-pages,
+#catalog-pages,
+#employee-pages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+button[aria-current="true"] {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+#slider-settings label,
+#employee-form label,
+#custom-fields label,
+#student-form label {
+  display: block;
+  margin: 0.6rem 0;
+}
+#slider-settings input[type="number"] {
+  width: 5rem;
+}
+
+#employee-form input,
+#employee-form textarea,
+#student-form input {
+  display: block;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+#employee-table {
+  width: 100%;
+}
+#employee-table tbody tr {
+  cursor: pointer;
+}
+#employee-table img,
+#employee-info img {
+  width: 70px;
+  height: 70px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+#employee-form .invalid-field {
+  border: 2px solid #c1121f;
+  background: #ffe5ed;
+  color: #44111a;
+}
+#employee-errors {
+  color: #b51a36;
+}
+[data-theme="dark"] #employee-errors {
+  color: #ffb8c6;
+}
+#employee-search {
+  margin: 1rem 0;
+}
+
+.tilt-card {
+  transition: transform 0.18s ease;
+  transform-style: preserve-3d;
+  box-sizing: border-box;
+}
+.tilt-card img {
+  width: 100%;
+  height: 160px;
+  object-fit: contain;
+}
+
+.scroll-stage {
+  height: 260px;
+  position: relative;
+  overflow: hidden;
+}
+.scroll-stage img {
+  position: absolute;
+  width: 100px;
+  height: 100px;
+  object-fit: contain;
+  transition: transform 0.16s linear;
+}
+.scroll-stage img:nth-child(1) {
+  left: 20%;
+  top: 10%;
+}
+.scroll-stage img:nth-child(2) {
+  left: 50%;
+  top: 50%;
+}
+.scroll-stage img:nth-child(3) {
+  left: 70%;
+  top: 15%;
+}
+
+.chart-wrapper {
+  height: 420px;
+  background: #fff;
+  padding: 0.5rem;
+  border-radius: var(--radius);
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .tilt-card,
+  .scroll-stage img {
+    transition: none;
+  }
+}
+
+
+@media (max-width: 700px) {
+  #site-header {
+    position: static;
+  }
+}
