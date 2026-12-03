@@ -11,7 +11,9 @@ import {
   SupplierDashboard,
   InventoryManager,
 } from "./components";
+
 import { Editor } from "./Editor";
+
 export function Home() {
   return (
     <>
@@ -60,6 +62,7 @@ export function Home() {
     </>
   );
 }
+
 export function About() {
   return (
     <section className="panel">
@@ -79,6 +82,7 @@ export function About() {
     </section>
   );
 }
+
 export function Catalog() {
   const { user, addToCart } = useContext(ShopContext);
   const [products, setProducts] = useState([]);
@@ -90,6 +94,7 @@ export function Catalog() {
   const [editor, setEditor] = useState(null);
   const [version, setVersion] = useState(0);
   const [loading, setLoading] = useState(true);
+
   useEffect(() => {
     let alive = true;
     setLoading(true);
@@ -112,23 +117,28 @@ export function Catalog() {
       alive = false;
     };
   }, [search, sort, order, version]);
+
   useEffect(() => {
     api("/products")
       .then(setAllProducts)
       .catch((error) => setError(error.message));
   }, [version]);
+
   useEffect(() => {
     if (editor) document.querySelector(".editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [editor]);
+
   async function archive(product) {
     if (!window.confirm("Переместить «" + product.name + "» в архив?")) return;
     try {
       await api("/products/" + product._id, "DELETE");
       setVersion((value) => value + 1);
-    } catch (error) {
+    }
+    catch (error) {
       setError(error.message);
     }
   }
+
   return (
     <>
       <div className="page-heading">
@@ -138,7 +148,9 @@ export function Catalog() {
         </div>
         {user && <button onClick={() => setEditor({})}>Добавить товар</button>}
       </div>
+
       <PetProductMatcher products={allProducts} />
+
       <div className="toolbar panel">
         <label className="search">
           Поиск
@@ -150,6 +162,7 @@ export function Catalog() {
             maxLength="100"
           />
         </label>
+
         <label>
           Сортировка
           <select
@@ -162,6 +175,7 @@ export function Catalog() {
             <option value="sku">Артикул</option>
           </select>
         </label>
+
         <label>
           Порядок
           <select
@@ -173,7 +187,9 @@ export function Catalog() {
           </select>
         </label>
       </div>
+
       <Message error={error} />
+
       {editor && user && (
         <Editor
           kind="products"
@@ -185,15 +201,19 @@ export function Catalog() {
           onCancel={() => setEditor(null)}
         />
       )}
+
       {loading ? (
         <p role="status">Загрузка каталога…</p>
       ) : (
         <p className="muted">Найдено товаров: {products.length}</p>
       )}
+
       <div className="catalog-grid">
         {products.map((product) => (
           <div className="product-item" key={product._id}>
+
             <ProductCard product={product} onAdd={addToCart} />
+
             {user && (
               <div className="card-actions">
                 <button
@@ -213,12 +233,15 @@ export function Catalog() {
     </>
   );
 }
+
+
 export function ProductDetails() {
   const { id } = useParams();
   const { user, addToCart } = useContext(ShopContext);
   const [product, setProduct] = useState(null);
   const [links, setLinks] = useState([]);
   const [error, setError] = useState("");
+
   useEffect(() => {
     setProduct(null);
     Promise.all([api("/products/" + id), api("/supplier-products")])
@@ -228,10 +251,13 @@ export function ProductDetails() {
       })
       .catch((error) => setError(error.message));
   }, [id]);
+
   return (
     <>
       <Link to="/catalog">Вернуться в каталог</Link>
+
       <Message error={error} />
+
       {product && (
         <article className="panel product-detail">
           <img src={product.image} alt={product.name} />
@@ -260,19 +286,23 @@ export function ProductDetails() {
                 </li>
               ))}
             </ul>
+
             <RecordDates record={product} />
+
           </div>
         </article>
       )}
     </>
   );
 }
+
 const titles = {
   suppliers: "Поставщики",
   "supplier-products": "Товары поставщиков",
   purchases: "Закупки",
   "price-changes": "Изменения цен",
 };
+
 const sortFields = {
   suppliers: [
     ["name", "Название"],
@@ -289,6 +319,8 @@ const sortFields = {
     ["newPrice", "Новая цена"],
   ],
 };
+
+
 export function Records({ kind }) {
   const { user } = useContext(ShopContext);
   const [rows, setRows] = useState([]);
@@ -301,12 +333,14 @@ export function Records({ kind }) {
   const [editor, setEditor] = useState(null);
   const [version, setVersion] = useState(0);
   const [selected, setSelected] = useState("");
+
   useEffect(() => {
     setSearch("");
     setSort("");
     setEditor(null);
     setSelected("");
   }, [kind]);
+
   useEffect(() => {
     let alive = true;
     const field = sortFields[kind].some(([name]) => name === sort)
@@ -336,6 +370,7 @@ export function Records({ kind }) {
       alive = false;
     };
   }, [kind, search, sort, order, version]);
+
   async function archive(row) {
     if (!window.confirm("Переместить запись в архив?")) return;
     try {
@@ -346,6 +381,7 @@ export function Records({ kind }) {
       setError(error.message);
     }
   }
+
   return (
     <>
       <div className="page-heading">
@@ -359,6 +395,7 @@ export function Records({ kind }) {
           <Link to="/price-changes">История цен</Link>
         </div>
       )}
+
       <div className="toolbar panel">
         <label className="search">
           Поиск
@@ -393,7 +430,9 @@ export function Records({ kind }) {
           </select>
         </label>
       </div>
+
       <Message error={error} message={message} />
+
       {editor && user && (
         <Editor
           key={kind + ":" + (editor._id || "new")}
@@ -431,6 +470,7 @@ export function Records({ kind }) {
           )}
         </>
       )}
+
       <div className="table-scroll">
         <table>
           <caption>
@@ -525,27 +565,34 @@ export function Records({ kind }) {
     </>
   );
 }
+
+
 export function Login() {
   const { user, setUser, logout } = useContext(ShopContext);
   const [params] = useSearchParams();
   const [register, setRegister] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
   async function submit(event) {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(event.currentTarget));
     setBusy(true);
     setError("");
+
     try {
       setUser(
         await api("/auth/" + (register ? "register" : "login"), "POST", data),
       );
-    } catch (error) {
+    }
+    catch (error) {
       setError(error.message);
-    } finally {
+    }
+    finally {
       setBusy(false);
     }
   }
+
   if (user)
     return (
       <section className="panel narrow">
@@ -555,9 +602,12 @@ export function Login() {
         >
           Выйти
         </button>
+
         <Message error={error} />
+
       </section>
     );
+  
   return (
     <section className="panel narrow">
       <h1>{register ? "Регистрация" : "Вход в ЗооМаркет"}</h1>
@@ -571,6 +621,7 @@ export function Login() {
               : "")
         }
       />
+
       <form onSubmit={submit}>
         <label>
           Логин
@@ -597,11 +648,13 @@ export function Login() {
           {busy ? "Подождите…" : register ? "Зарегистрироваться" : "Войти"}
         </button>
       </form>
+
       <p>
         <a className="button secondary" href="/api/auth/google">
           Войти через Google
         </a>
       </p>
+
       <button
         className="text-button"
         onClick={() => {
@@ -614,12 +667,15 @@ export function Login() {
     </section>
   );
 }
+
+
 export function PetConsultant() {
   const { user } = useContext(ShopContext);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
   async function consult(event) {
     event.preventDefault();
     setBusy(true);
@@ -634,6 +690,7 @@ export function PetConsultant() {
       setBusy(false);
     }
   }
+
   return (
     <section className="panel narrow">
       <h1>AI-консультант</h1>
@@ -658,7 +715,9 @@ export function PetConsultant() {
           </button>
         </form>
       )}
+
       <Message error={error} />
+      
       {busy && <p role="status">Hugging Face обрабатывает запрос…</p>}
       {answer && (
         <article className="ai-answer">

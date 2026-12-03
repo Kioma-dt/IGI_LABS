@@ -3,16 +3,19 @@ import { Link } from "react-router-dom";
 import { api, money } from "./api";
 import { ShopContext } from "./context";
 import { Message, RecordDates } from "./components";
-// Каждый этап возвращает Promise Fetch API; then передаёт результат дальше.
+
 export function checkAvailability(items) {
   return api("/orders/check-availability", "POST", { items });
 }
+
 export function calculateDelivery(quote) {
   return api("/orders/calculate-delivery", "POST", { items: quote.items });
 }
+
 export function createOrder(quote, address, checkoutKey) {
   return api("/orders", "POST", { items: quote.items, address, checkoutKey });
 }
+
 export function Cart() {
   const { user, cart, saveCart } = useContext(ShopContext);
   const [address, setAddress] = useState("");
@@ -23,6 +26,7 @@ export function Cart() {
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
   const [orders, setOrders] = useState([]);
+
   useEffect(() => {
     if (user)
       api("/orders")
@@ -30,6 +34,7 @@ export function Cart() {
         .catch((error) => setError(error.message));
     else setOrders([]);
   }, [user, result]);
+
   function setQuantity(id, value) {
     saveCart(
       cart.map((item) =>
@@ -37,6 +42,7 @@ export function Cart() {
       ),
     );
   }
+
   function checkout(event) {
     event.preventDefault();
     setBusy(true);
@@ -68,6 +74,7 @@ export function Cart() {
       })
       .finally(() => setBusy(false));
   }
+
   if (!user)
     return (
       <section className="panel">
@@ -75,11 +82,15 @@ export function Cart() {
         <Link to="/login">Войдите для работы с корзиной</Link>
       </section>
     );
+  
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
   return (
     <>
       <h1>Корзина</h1>
+
       <Message error={error} />
+
       <form className="panel" onSubmit={checkout}>
         <fieldset disabled={busy}>
           <legend>Ваши товары</legend>
@@ -88,6 +99,7 @@ export function Cart() {
               Корзина пуста. <Link to="/catalog">Выбрать товары</Link>
             </p>
           )}
+
           {cart.map((item) => (
             <div className="cart-row" key={item.product}>
               <span>
@@ -120,6 +132,7 @@ export function Cart() {
               </button>
             </div>
           ))}
+
           <p>
             Товары: <strong>{money(total)}</strong>
           </p>
@@ -127,6 +140,7 @@ export function Cart() {
             Доставка: 10 BYN при сумме до 100 BYN; от 100 BYN бесплатно. Сервер
             проверит актуальные цены и остатки.
           </p>
+
           <label>
             Адрес доставки
             <input
@@ -141,17 +155,20 @@ export function Cart() {
           <button disabled={!cart.length}>Оформить заказ</button>
         </fieldset>
       </form>
+
       {step && (
         <p className="stage" role="status">
           {step}
         </p>
       )}
+
       {quote && (
         <p>
           Расчёт сервера: товары {money(quote.subtotal)}, доставка{" "}
           {money(quote.delivery)}, итого {money(quote.total)}
         </p>
       )}
+
       {result && (
         <section className="panel success">
           <h2>Заказ № {result._id}</h2>
@@ -161,6 +178,7 @@ export function Cart() {
           </p>
         </section>
       )}
+
       <h2>Мои заказы</h2>
       {orders.map((order) => (
         <article className="panel" key={order._id}>
@@ -196,6 +214,7 @@ export function SupplierOrders() {
   const [message, setMessage] = useState("");
   const [version, setVersion] = useState(0);
   const xhrRef = useRef(null);
+
   useEffect(() => {
     Promise.all([
       api("/suppliers"),
@@ -209,6 +228,7 @@ export function SupplierOrders() {
       })
       .catch((error) => setError(error.message));
   }, [version]);
+
   useEffect(
     () => () => {
       if (xhrRef.current) {
@@ -220,6 +240,7 @@ export function SupplierOrders() {
     },
     [],
   );
+
   const supplied = links.filter((link) => link.supplier?._id === supplier);
   const total = items.reduce(
     (sum, item) =>
@@ -229,11 +250,13 @@ export function SupplierOrders() {
         item.quantity,
     0,
   );
+
   function updateItem(index, key, value) {
     setItems(
       items.map((item, i) => (i === index ? { ...item, [key]: value } : item)),
     );
   }
+
   function send(event) {
     event.preventDefault();
     setBusy(true);
@@ -241,12 +264,14 @@ export function SupplierOrders() {
     setMessage("");
     setProgress(0);
     setStage("Передача данных");
+
     const xhr = new XMLHttpRequest();
     xhrRef.current = xhr;
     xhr.open("POST", "/api/supplier-orders");
     xhr.setRequestHeader("Content-Type", "application/json");
     xhr.withCredentials = true;
     xhr.timeout = 60000;
+
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) {
         const percent = Math.round((event.loaded / event.total) * 100);
@@ -255,20 +280,24 @@ export function SupplierOrders() {
           setStage("Данные переданы. Сервер проверяет и сохраняет заказ…");
       }
     };
+
     xhr.upload.onload = () => {
       setProgress(100);
       setStage("Данные переданы. Ожидание ответа сервера…");
     };
+
     xhr.onload = () => {
       setBusy(false);
       let result;
       try {
         result = JSON.parse(xhr.responseText);
-      } catch {
+      }
+      catch {
         setError("Некорректный ответ сервера");
         setStage("Ошибка");
         return;
       }
+
       if (xhr.status >= 200 && xhr.status < 300) {
         setMessage(
           "Заказ № " + result._id + " сохранён со статусом «Отправлен»",
@@ -280,6 +309,7 @@ export function SupplierOrders() {
         setStage("Заказ не сохранён");
       }
     };
+
     xhr.onerror = () => {
       setBusy(false);
       setError("Сетевая ошибка отправки заказа");
@@ -298,6 +328,8 @@ export function SupplierOrders() {
     };
     xhr.send(JSON.stringify({ supplier, items }));
   }
+
+
   async function receive(id) {
     setError("");
     setBusy(true);
@@ -311,14 +343,16 @@ export function SupplierOrders() {
       setBusy(false);
     }
   }
+
   return (
     <>
       <h1>Заказы поставщикам</h1>
       <p>
-        Отправленный заказ сохраняется в магазине. Склад увеличивается только
-        после подтверждения получения.
+        Отправленный заказ сохраняется в магазине.
       </p>
+
       <Message error={error} message={message} />
+
       {user ? (
         <form className="panel" onSubmit={send}>
           <fieldset disabled={busy}>
@@ -424,13 +458,16 @@ export function SupplierOrders() {
       ) : (
         <Link to="/login">Войдите для отправки заказа</Link>
       )}
+
       <section className="panel">
         <label>
           Передача заказа: {progress}%<progress max="100" value={progress} />
         </label>
         <p role="status">{stage || "Ожидание отправки"}</p>
       </section>
+
       <h2>Отправленные заказы</h2>
+      
       {orders.map((order) => (
         <article className="panel" key={order._id}>
           <h3>

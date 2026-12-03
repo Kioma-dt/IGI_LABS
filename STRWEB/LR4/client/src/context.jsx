@@ -1,6 +1,8 @@
 import React, { createContext, useEffect, useRef, useState } from "react";
 import { api } from "./api";
+
 export const ShopContext = createContext();
+
 export function ShopProvider({ children }) {
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
@@ -9,6 +11,7 @@ export function ShopProvider({ children }) {
   const [notice, setNotice] = useState("");
   const [pet, setPet] = useState("Собаки");
   const timer = useRef(null);
+
   useEffect(() => {
     api("/auth/me")
       .then(setUser)
@@ -16,7 +19,7 @@ export function ShopProvider({ children }) {
       .finally(() => setReady(true));
     return () => clearTimeout(timer.current);
   }, []);
-  // Корзины разделены по аккаунтам, чтобы не переносить чужие товары при выходе.
+
   useEffect(() => {
     setCart([]);
     if (user) {
@@ -30,10 +33,12 @@ export function ShopProvider({ children }) {
       }
     }
   }, [user?._id]);
+
   function saveCart(next) {
     setCart(next);
     if (user) localStorage.setItem("cart:" + user._id, JSON.stringify(next));
   }
+
   function addToCart(product) {
     if (!user) return;
     const existing = cart.find((item) => item.product === product._id);
@@ -57,12 +62,14 @@ export function ShopProvider({ children }) {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setNotice(""), 3000);
   }
+
   async function logout() {
     await api("/auth/logout", "POST", {});
     setUser(null);
     setNotice("");
     clearTimeout(timer.current);
   }
+
   return (
     <ShopContext.Provider
       value={{
@@ -77,6 +84,7 @@ export function ShopProvider({ children }) {
         setPet,
       }}
     >
+      
       {authError && (
         <p role="alert" className="error">
           API недоступен: {authError}

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { api, dateInput } from "./api";
 import { Message } from "./components";
-// Небольшая общая форма для пяти сущностей: схема содержит только поля интерфейса.
+
+
 export const schemas = {
   products: [
     ["name", "Название"],
@@ -36,6 +37,8 @@ export const schemas = {
     ["effectiveAt", "Вступает в силу (местное время)", "datetime-local"],
   ],
 };
+
+
 export function Editor({ kind, record, onSaved, onCancel }) {
   const [values, setValues] = useState({});
   const [suppliers, setSuppliers] = useState([]);
@@ -44,6 +47,7 @@ export function Editor({ kind, record, onSaved, onCancel }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState("");
+
   useEffect(() => {
     const initial = {};
     for (const [name, , type] of schemas[kind]) {
@@ -53,11 +57,16 @@ export function Editor({ kind, record, onSaved, onCancel }) {
       initial[name] =
         value ?? (type === "number" || type === "integer" ? 0 : "");
     }
+    
     if (!initial.animal && kind === "products") initial.animal = "Собаки";
+
     if (!initial.image && kind === "products")
       initial.image = "/images/placeholder.jpeg";
+
     if (!record && initial.quantity === 0) initial.quantity = 1;
+
     setValues(initial);
+
     if (kind !== "products" && kind !== "suppliers")
       Promise.all([
         api("/suppliers"),
@@ -71,6 +80,7 @@ export function Editor({ kind, record, onSaved, onCancel }) {
         })
         .catch((error) => setError(error.message));
   }, [kind, record]);
+
   function onFieldChange(name, value) {
     setValues((current) => ({
       ...current,
@@ -78,43 +88,55 @@ export function Editor({ kind, record, onSaved, onCancel }) {
       ...(name === "supplier" ? { product: "" } : {}),
     }));
   }
+
   function onFieldFocus(label) {
     setHint("Введите: " + label.toLowerCase());
   }
+
   function onFieldBlur() {
     setHint("");
   }
+
   async function save(event) {
     event.preventDefault();
     setBusy(true);
     setError("");
+
     try {
       const data = { ...values };
       for (const [name, , type] of schemas[kind]) {
         if (type === "integer" || type === "number")
           data[name] = Number(data[name]);
+
         if (type === "datetime-local")
           data[name] =
             record?.[name] && values[name] === dateInput(record[name])
               ? record[name]
               : new Date(data[name]).toISOString();
       }
+
       await api(
         "/" + kind + (record ? "/" + record._id : ""),
         record ? "PUT" : "POST",
         data,
       );
+
       onSaved();
-    } catch (error) {
+    }
+    catch (error) {
       setError(error.message);
-    } finally {
+    }
+    finally {
       setBusy(false);
     }
   }
+
   return (
     <form className="panel editor" onSubmit={save}>
       <h2>{record ? "Изменить запись" : "Новая запись"}</h2>
+
       <Message error={error} />
+
       <div className="form-grid">
         {schemas[kind].map(([name, label, type = "text"]) => {
           let options = null;
@@ -123,12 +145,16 @@ export function Editor({ kind, record, onSaved, onCancel }) {
               _id: value,
               name: value,
             }));
+          
           if (type === "supplier") options = suppliers;
+
           if (type === "product") options = products;
+
           if (type === "supplied-product")
             options = links
               .filter((link) => link.supplier?._id === values.supplier)
               .map((link) => link.product);
+          
           const common = {
             id: kind + "-" + name,
             name,
@@ -138,6 +164,7 @@ export function Editor({ kind, record, onSaved, onCancel }) {
             onFocus: () => onFieldFocus(label),
             onBlur: onFieldBlur,
           };
+          
           return (
             <label key={name} htmlFor={common.id}>
               {label}

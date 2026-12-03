@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ShopContext } from "./context";
 import { api, money } from "./api";
+
 export function DateValue({ value }) {
   if (!value) return null;
   const date = new Date(value);
@@ -14,6 +15,7 @@ export function DateValue({ value }) {
     </span>
   );
 }
+
 export function RecordDates({ record }) {
   return (
     <div className="record-dates">
@@ -26,12 +28,15 @@ export function RecordDates({ record }) {
     </div>
   );
 }
+
 export function Clock() {
   const [now, setNow] = useState(new Date());
+
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
+
   return (
     <div className="clock">
       Часовой пояс: {Intl.DateTimeFormat().resolvedOptions().timeZone}
@@ -39,6 +44,7 @@ export function Clock() {
     </div>
   );
 }
+
 export function Message({ error = "", message = "" }) {
   return (
     <>
@@ -55,12 +61,15 @@ export function Message({ error = "", message = "" }) {
     </>
   );
 }
+
 export function ProductCard({ product, onAdd = () => {} }) {
   const [hover, setHover] = useState(false);
   const { user } = useContext(ShopContext);
+
   function onRecommendation(value) {
     setHover(value);
   }
+
   return (
     <article
       className={"product-card" + (hover ? " highlighted" : "")}
@@ -96,22 +105,27 @@ export function ProductCard({ product, onAdd = () => {} }) {
     </article>
   );
 }
-// Декларативная функция: профиль питомца берём из Context.
+
+
 export function PetProductMatcher({ products = [] }) {
   const { pet, setPet } = useContext(ShopContext);
   const [category, setCategory] = useState("");
   const [show, setShow] = useState(false);
+
   function onPetProfile(event) {
     setPet(event.target.value);
     setShow(false);
   }
+
   function onProductMatch() {
     setShow(true);
   }
+
   const matches = products.filter(
     (product) =>
       product.animal === pet && (!category || product.category === category),
   );
+
   return (
     <details className="panel matcher">
       <summary>Подобрать товары для питомца</summary>
@@ -156,7 +170,8 @@ export function PetProductMatcher({ products = [] }) {
     </details>
   );
 }
-// Стрелочная функция, данные и обработчик выбора передаются через props.
+
+
 export const SupplierDashboard = ({
   suppliers = [],
   links = [],
@@ -195,18 +210,24 @@ export const SupplierDashboard = ({
     ))}
   </div>
 );
+
+
 export class InventoryManager extends React.Component {
   state = { products: [], error: "", message: "", busy: false };
+
   componentDidMount() {
     this.loadProducts();
   }
+
   loadProducts = async () => {
     try {
       this.setState({ products: await api("/products"), error: "" });
-    } catch (error) {
+    }
+    catch (error) {
       this.setState({ error: error.message });
     }
   };
+
   onInventoryUpdate = async (event, id) => {
     event.preventDefault();
     this.setState({ busy: true, error: "", message: "" });
@@ -215,12 +236,15 @@ export class InventoryManager extends React.Component {
       await api("/products/" + id, "PUT", { stock });
       await this.loadProducts();
       this.setState({ message: "Остаток сохранён" });
-    } catch (error) {
+    }
+    catch (error) {
       this.setState({ error: error.message });
-    } finally {
+    }
+    finally {
       this.setState({ busy: false });
     }
   };
+
   render() {
     return (
       <section className="panel">

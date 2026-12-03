@@ -14,6 +14,7 @@ import {
 } from "./pages";
 import { Cart, SupplierOrders } from "./orders";
 import "./styles.css";
+
 function App() {
   const { user, ready, cart, logout } = useContext(ShopContext);
   const [error, setError] = useState("");
@@ -111,8 +112,6 @@ function App() {
           <strong>ЗооМаркет</strong>
           <p>
             Корма, игрушки и забота о питомцах.
-            <br />
-            Учебный проект · Лабораторная № 4
           </p>
         </div>
         <Clock />
@@ -120,6 +119,7 @@ function App() {
     </>
   );
 }
+
 createRoot(document.getElementById("root")).render(
   <BrowserRouter>
     <ShopProvider>
