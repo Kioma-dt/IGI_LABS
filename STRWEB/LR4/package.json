@@ -1,0 +1,17 @@
+{
+  "name": "zoomarket-lr4",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "server": "npm run dev -w server",
+    "client": "npm run dev -w client",
+    "seed": "npm run seed -w server",
+    "build": "npm run build -w client",
+    "test": "node tests/business.test.js",
+    "test:api": "node tests/api-check.js"
+  }
+}
