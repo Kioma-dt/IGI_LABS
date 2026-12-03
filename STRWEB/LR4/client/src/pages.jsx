@@ -117,6 +117,9 @@ export function Catalog() {
       .then(setAllProducts)
       .catch((error) => setError(error.message));
   }, [version]);
+  useEffect(() => {
+    if (editor) document.querySelector(".editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [editor]);
   async function archive(product) {
     if (!window.confirm("Переместить «" + product.name + "» в архив?")) return;
     try {
@@ -189,7 +192,7 @@ export function Catalog() {
       )}
       <div className="catalog-grid">
         {products.map((product) => (
-          <div key={product._id}>
+          <div className="product-item" key={product._id}>
             <ProductCard product={product} onAdd={addToCart} />
             {user && (
               <div className="card-actions">

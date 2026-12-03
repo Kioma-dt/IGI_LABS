@@ -23,7 +23,10 @@ import {
   refreshPriceHistory,
 } from "./business.js";
 import { requireAuth } from "./auth.js";
+
+
 export const api = Router();
+
 const fields = {
   products: [
     "name",
@@ -40,6 +43,7 @@ const fields = {
   purchases: ["supplier", "product", "date", "quantity"],
   "price-changes": ["supplier", "product", "newPrice", "effectiveAt"],
 };
+
 const populate = {
   products: [],
   suppliers: [],
@@ -47,6 +51,7 @@ const populate = {
   purchases: ["supplier", "product"],
   "price-changes": ["supplier", "product"],
 };
+
 const sorts = {
   products: ["name", "sku", "price", "stock", "createdAt"],
   suppliers: ["name", "address", "createdAt"],
@@ -54,44 +59,55 @@ const sorts = {
   purchases: ["date", "quantity", "purchasePrice", "createdAt"],
   "price-changes": ["effectiveAt", "newPrice", "createdAt"],
 };
+
+
 function pick(body, keys) {
   const data = {};
   for (const key of keys) if (body[key] !== undefined) data[key] = body[key];
   return data;
 }
+
 function listQuery(req, allowed) {
   const sort = req.query.sort || allowed[0];
   const order = req.query.order || "asc";
+
   if (!allowed.includes(sort) || !["asc", "desc"].includes(order))
     fail("Недопустимая сортировка");
+
   if (
     req.query.search !== undefined &&
     (typeof req.query.search !== "string" || req.query.search.length > 100)
   )
     fail("Поиск: до 100 символов");
+  
   return {
     sort: { [sort]: order === "asc" ? 1 : -1 },
     search: (req.query.search || "").trim().toLocaleLowerCase("ru"),
   };
 }
+
 function matches(row, search) {
   if (!search) return true;
   return JSON.stringify(row).toLocaleLowerCase("ru").includes(search);
 }
+
 async function validateRelations(kind, data, session, id) {
   if (["supplier-products", "purchases", "price-changes"].includes(kind)) {
     await active(Supplier, data.supplier, session);
     await active(Product, data.product, session);
   }
+
   if (kind === "purchases") {
     data.date = validDate(data.date);
     if (data.date > new Date()) fail("Закупка не может быть в будущем");
+
     if (
       !Number.isInteger(data.quantity) ||
       data.quantity < 1 ||
       data.quantity > 100000
     )
       fail("Количество: целое от 1 до 100000");
+    
     data.purchasePrice = await priceAt(
       data.supplier,
       data.product,
@@ -99,6 +115,7 @@ async function validateRelations(kind, data, session, id) {
       session,
     );
   }
+
   if (kind === "price-changes") {
     data.effectiveAt = validDate(data.effectiveAt);
     data.previousPrice = await priceAt(
@@ -110,8 +127,10 @@ async function validateRelations(kind, data, session, id) {
     );
   }
 }
+
 async function cannotArchive(kind, row, session) {
   let queries = [];
+
   if (kind === "products")
     queries = [
       SupplierProduct.exists({ product: row._id, archived: false }).session(
@@ -124,6 +143,7 @@ async function cannotArchive(kind, row, session) {
       Order.exists({ "items.product": row._id }).session(session),
       SupplierOrder.exists({ "items.product": row._id }).session(session),
     ];
+  
   if (kind === "suppliers")
     queries = [
       SupplierProduct.exists({ supplier: row._id, archived: false }).session(
@@ -135,6 +155,7 @@ async function cannotArchive(kind, row, session) {
       ),
       SupplierOrder.exists({ supplier: row._id }).session(session),
     ];
+  
   if (kind === "supplier-products")
     queries = [
       Purchase.exists({
@@ -152,7 +173,7 @@ async function cannotArchive(kind, row, session) {
         "items.product": row.product,
       }).session(session),
     ];
-  // В транзакции запросы выполняются последовательно.
+
   for (const query of queries)
     if (await query)
       fail(
@@ -160,13 +181,17 @@ async function cannotArchive(kind, row, session) {
         409,
       );
 }
+
+
 for (const [kind, Model] of Object.entries(models)) {
   api.get(`/${kind}`, async (req, res) => {
     const { sort, search } = listQuery(req, sorts[kind]);
+
     let rows = await Model.find({ archived: false })
       .sort(sort)
       .populate(populate[kind])
       .lean();
+    
     if (kind === "supplier-products")
       for (const row of rows)
         row.currentPrice = await priceAt(
@@ -176,11 +201,15 @@ for (const [kind, Model] of Object.entries(models)) {
         );
     res.json(rows.filter((row) => matches(row, search)));
   });
+
+
   api.get(`/${kind}/:id`, async (req, res) => {
     const row = await active(Model, req.params.id);
     await row.populate(populate[kind]);
     res.json(row);
   });
+
+
   api.post(`/${kind}`, requireAuth, async (req, res) => {
     const row = await transaction(async (session) => {
       const data = pick(req.body, fields[kind]);
@@ -194,6 +223,8 @@ for (const [kind, Model] of Object.entries(models)) {
     });
     res.status(201).json(row);
   });
+
+
   api.put(`/${kind}/:id`, requireAuth, async (req, res) => {
     const result = await transaction(async (session) => {
       const row = await active(Model, req.params.id, session);
@@ -223,7 +254,6 @@ for (const [kind, Model] of Object.entries(models)) {
       if (kind === "purchases") {
         await changeStock(row.product, -row.quantity, session);
         await changeStock(data.product, data.quantity, session);
-        // Без изменения пары или даты историческую цену не пересчитываем.
         if (
           String(data.product) === String(row.product) &&
           String(data.supplier) === String(row.supplier) &&
@@ -241,6 +271,8 @@ for (const [kind, Model] of Object.entries(models)) {
     });
     res.json(result);
   });
+
+
   api.delete(`/${kind}/:id`, requireAuth, async (req, res) => {
     await transaction(async (session) => {
       const row = await active(Model, req.params.id, session);
@@ -256,6 +288,8 @@ for (const [kind, Model] of Object.entries(models)) {
     res.json({ message: "Запись перемещена в архив" });
   });
 }
+
+
 api.get("/supplier-orders", async (req, res) => {
   const { sort, search } = listQuery(req, ["createdAt", "total", "status"]);
   const rows = await SupplierOrder.find({ archived: false })
@@ -264,11 +298,12 @@ api.get("/supplier-orders", async (req, res) => {
     .lean();
   res.json(rows.filter((row) => matches(row, search)));
 });
+
+
 api.post("/supplier-orders", requireAuth, async (req, res) => {
   const order = await transaction(async (session) => {
     const items = [];
     let total = 0;
-    // Допускаются повторные строки реального заказа; количество проверяется суммарно.
     normalizeItems(req.body.items);
     for (const item of req.body.items) {
       const unitPrice = await priceAt(
@@ -288,6 +323,8 @@ api.post("/supplier-orders", requireAuth, async (req, res) => {
   });
   res.status(201).json(order);
 });
+
+
 api.post("/supplier-orders/:id/receive", requireAuth, async (req, res) => {
   const result = await transaction(async (session) => {
     const order = await active(SupplierOrder, req.params.id, session);
@@ -314,12 +351,18 @@ api.post("/supplier-orders/:id/receive", requireAuth, async (req, res) => {
   });
   res.json(result);
 });
+
+
 api.post("/orders/check-availability", requireAuth, async (req, res) =>
   res.json(await cartQuote(req.body.items)),
 );
+
+
 api.post("/orders/calculate-delivery", requireAuth, async (req, res) =>
   res.json(await cartQuote(req.body.items)),
 );
+
+
 api.post("/orders", requireAuth, async (req, res) => {
   const result = await transaction(async (session) => {
     if (
@@ -328,10 +371,12 @@ api.post("/orders", requireAuth, async (req, res) => {
       req.body.checkoutKey.length > 100
     )
       fail("Некорректный ключ оформления");
+    
     const existing = await Order.findOne({
       checkoutKey: req.body.checkoutKey,
       user: req.session.userId,
     }).session(session);
+
     if (existing) return existing;
     const quote = await cartQuote(req.body.items, session);
     const [order] = await Order.create(
@@ -345,12 +390,16 @@ api.post("/orders", requireAuth, async (req, res) => {
       ],
       { session },
     );
+
     for (const item of quote.items)
       await changeStock(item.product, -item.quantity, session);
+
     return order;
   });
   res.status(201).json(result);
 });
+
+
 api.get("/orders", requireAuth, async (req, res) =>
   res.json(
     await Order.find({ user: req.session.userId, archived: false })
@@ -358,12 +407,16 @@ api.get("/orders", requireAuth, async (req, res) =>
       .populate("items.product"),
   ),
 );
+
+
 api.get("/orders/:id", requireAuth, async (req, res) => {
   const order = await active(Order, req.params.id);
   if (String(order.user) !== req.session.userId) fail("Доступ запрещён", 403);
   await order.populate("items.product");
   res.json(order);
 });
+
+
 api.post("/ai/consult", requireAuth, async (req, res) => {
   if (
     typeof req.body.question !== "string" ||
@@ -371,8 +424,10 @@ api.post("/ai/consult", requireAuth, async (req, res) => {
     req.body.question.length > 2000
   )
     fail("Вопрос: от 5 до 2000 символов");
+  
   if (!process.env.HF_TOKEN)
-    fail("Настройте HF_TOKEN в LR4/.env и перезапустите сервер", 503);
+    fail("Переменная окружения HF_TOKEN не задана", 503);
+
   try {
     const response = await fetch(
       process.env.HF_API_URL ||
@@ -398,16 +453,21 @@ api.post("/ai/consult", requireAuth, async (req, res) => {
         signal: AbortSignal.timeout(45000),
       },
     );
+
     if (!response.ok)
       fail(
         `Hugging Face вернул HTTP ${response.status}. Проверьте токен, доступ к модели и лимиты.`,
         502,
       );
+    
     const data = await response.json();
     const answer = data.choices?.[0]?.message?.content;
+
     if (!answer) fail("Hugging Face не вернул текст ответа", 502);
+
     res.json({ answer });
-  } catch (error) {
+  }
+  catch (error) {
     if (error.status) throw error;
     fail(
       "Не удалось получить ответ Hugging Face: сеть или время ожидания",

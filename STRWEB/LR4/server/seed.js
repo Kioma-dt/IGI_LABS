@@ -16,18 +16,29 @@ import {
 const demo = JSON.parse(
   await readFile(new URL("./demo-data.json", import.meta.url)),
 );
+
 await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 8000 });
-// Не перезаписываем существующие документы. Seed никогда не очищает коллекции.
+
 async function addMissing(Model, query, data) {
   const existing = await Model.findOne(query);
   if (existing) return existing;
   return Model.create({ ...query, ...data });
 }
+// Переименовываем прежний демонстрационный аккаунт, сохраняя его заказы.
+const oldDemo = await User.findOne({ username: "student" });
+if (oldDemo) {
+  if (await User.exists({ username: "roman" })) {
+    throw new Error("Аккаунт roman уже существует: автоматическая замена отменена");
+  }
+  oldDemo.username = "roman";
+  oldDemo.passwordHash = await bcrypt.hash("Kioma220&", 12);
+  await oldDemo.save();
+}
 const user = await addMissing(
   User,
-  { username: "student" },
+  { username: "roman" },
   {
-    passwordHash: await bcrypt.hash("ZooMarket123!", 12),
+    passwordHash: await bcrypt.hash("Kioma220&", 12),
   },
 );
 const suppliers = [];
@@ -49,7 +60,7 @@ for (let i = 0; i < products.length; i++) {
     );
   }
 }
-// Фиксированные id делают примеры идемпотентными, включая изменения остатков.
+
 await mongoose.connection.transaction(async (session) => {
   for (let i = 0; i < 2; i++) {
     const product = products[i];
@@ -143,6 +154,6 @@ await mongoose.connection.transaction(async (session) => {
   }
 });
 console.log(
-  "Seed завершён: 10 товаров, 5 поставщиков, 20 связей, примеры закупок, цен и заказов. Вход: student / ZooMarket123!",
+  "Seed завершён: 10 товаров, 5 поставщиков, 20 связей, примеры закупок, цен и заказов. Вход: roman / Kioma220&",
 );
 await mongoose.disconnect();

@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
+
 const { Schema } = mongoose;
+
 const text = (max = 160) => ({
   type: String,
   required: true,
@@ -7,6 +9,7 @@ const text = (max = 160) => ({
   minlength: 1,
   maxlength: max,
 });
+
 const money = {
   type: Number,
   required: true,
@@ -14,6 +17,7 @@ const money = {
   max: 1000000,
   validate: { validator: Number.isFinite, message: "Цена должна быть числом" },
 };
+
 const quantity = {
   type: Number,
   required: true,
@@ -24,13 +28,16 @@ const quantity = {
     message: "Количество должно быть целым",
   },
 };
+
 const ref = (name) => ({
   type: Schema.Types.ObjectId,
   ref: name,
   required: true,
 });
+
 const date = { type: Date, required: true };
-// Архивирование сохраняет данные; запросы приложения выбирают только archived=false.
+
+
 function model(name, fields) {
   return mongoose.model(
     name,
@@ -40,6 +47,7 @@ function model(name, fields) {
     ),
   );
 }
+
 export const Product = model("Product", {
   name: text(),
   sku: { ...text(64), unique: true },
@@ -62,6 +70,7 @@ export const Product = model("Product", {
     },
   },
 });
+
 export const Supplier = model("Supplier", {
   name: { ...text(), unique: true },
   address: text(255),
@@ -73,12 +82,15 @@ export const Supplier = model("Supplier", {
     ],
   },
 });
+
 export const SupplierProduct = model("SupplierProduct", {
   supplier: ref("Supplier"),
   product: ref("Product"),
   purchasePrice: money,
 });
+
 SupplierProduct.schema.index({ supplier: 1, product: 1 }, { unique: true });
+
 export const Purchase = model("Purchase", {
   supplier: ref("Supplier"),
   product: ref("Product"),
@@ -87,6 +99,7 @@ export const Purchase = model("Purchase", {
   purchasePrice: money,
   sourceOrder: { type: Schema.Types.ObjectId, ref: "SupplierOrder" },
 });
+
 export const PriceChange = model("PriceChange", {
   supplier: ref("Supplier"),
   product: ref("Product"),
@@ -94,14 +107,17 @@ export const PriceChange = model("PriceChange", {
   newPrice: money,
   effectiveAt: date,
 });
+
 PriceChange.schema.index(
   { supplier: 1, product: 1, effectiveAt: 1 },
   { unique: true, partialFilterExpression: { archived: false } },
 );
+
 const itemSchema = new Schema(
   { product: ref("Product"), quantity, unitPrice: money },
   { _id: false },
 );
+
 export const SupplierOrder = model("SupplierOrder", {
   supplier: ref("Supplier"),
   user: ref("User"),
@@ -116,6 +132,7 @@ export const SupplierOrder = model("SupplierOrder", {
     default: "Отправлен",
   },
 });
+
 export const Order = model("Order", {
   checkoutKey: { type: String, required: true, unique: true, maxlength: 100 },
   user: ref("User"),
@@ -133,12 +150,15 @@ export const Order = model("Order", {
     default: "На сборке",
   },
 });
+
 export const User = model("User", {
   username: { ...text(80), minlength: 3, unique: true },
+  displayName: { type: String, trim: true, maxlength: 254 },
   passwordHash: { type: String, select: false },
   email: { type: String, maxlength: 254 },
   googleId: { type: String, unique: true, sparse: true },
 });
+
 export const models = {
   products: Product,
   suppliers: Supplier,

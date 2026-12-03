@@ -5,19 +5,22 @@ import session from "express-session";
 import MongoStore from "connect-mongo";
 import passport from "passport";
 import { mongoUri, clientUrl } from "./config.js";
+import { isAllowedOrigin } from "./origin.js";
 import { auth } from "./auth.js";
 import { api } from "./routes.js";
+
 const app = express();
 app.disable("x-powered-by");
 app.use(express.json({ limit: "2mb" }));
-// Vite proxy делает запросы однодоменными; чужие Origin отклоняются.
+
 app.use("/api", (req, res, next) => {
   if (
     !["GET", "HEAD", "OPTIONS"].includes(req.method) &&
     req.headers.origin &&
-    req.headers.origin !== clientUrl
+    !isAllowedOrigin(req.headers.origin, clientUrl)
   )
     return res.status(403).json({ message: "Недопустимый источник запроса" });
+  
   if (["POST", "PUT", "PATCH"].includes(req.method)) {
     if (req.body === undefined) req.body = {};
     if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
@@ -28,8 +31,10 @@ app.use("/api", (req, res, next) => {
   }
   next();
 });
+
 if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32)
-  throw new Error("Заполните SESSION_SECRET (минимум 32 символа) в LR4/.env");
+  throw new Error("Переменная окружения SESSION_SECRET не установлена или слишком короткая (минимум 32 символа)");
+
 app.use(
   session({
     name: "zoomarket.sid",
@@ -45,10 +50,14 @@ app.use(
     },
   }),
 );
+
 app.use(passport.initialize());
+
 app.use("/api/auth", auth);
 app.use("/api", api);
+
 app.use((req, res) => res.status(404).json({ message: "Маршрут не найден" }));
+
 app.use((error, req, res, next) => {
   let status = error.status || 500;
   let message = error.message;
@@ -63,11 +72,13 @@ app.use((error, req, res, next) => {
   }
   if (status >= 500 && !error.status) {
     console.error(error);
-    message = "Ошибка сервера. Проверьте подключение MongoDB и replica set.";
+    message = "Ошибка сервера";
   }
   res.status(status).json({ message });
 });
+
 await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 8000 });
+
 app.listen(process.env.PORT || 3001, "127.0.0.1", () =>
   console.log(`API: http://localhost:${process.env.PORT || 3001}`),
 );

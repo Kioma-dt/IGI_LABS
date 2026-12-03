@@ -286,8 +286,15 @@ footer {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.4rem;
 }
+.product-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.product-item > .product-card {
+  flex: 1;
+}
 .product-card {
-  height: 100%;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -328,6 +335,7 @@ footer {
   justify-content: space-between;
 }
 .card-actions {
+  flex-shrink: 0;
   margin-top: 0.6rem;
 }
 .card-actions button {
